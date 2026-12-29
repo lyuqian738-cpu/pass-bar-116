@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-Hant"><meta charset="utf-8">
+<title>司律備考簿</title>
+<meta name="claude:search" content="116 年司法官、律師考試的讀書進度追蹤器。可看考試倒數、記錄每日讀書時數、勾選各科進度、查看分階段讀書計畫與考試資訊。藍墨色法典筆記風格。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;900&display=swap');
+:root{color-scheme:light;--bg:#f3f6f7;--card:#fff;--ink:#17324d;--sub:#5b6b7a;--line:#cfd9df;--seal:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#101a24;--card:#182634;--ink:#e3edf4;--sub:#9db0c0;--line:#31465a;--seal:#ff8a7d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#101a24;--card:#182634;--ink:#e3edf4;--sub:#9db0c0;--line:#31465a;--seal:#ff8a7d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:16px}h1,h2,.big{font-family:'Noto Serif TC',serif}h1{margin:8px 0}h2{font-size:1.15rem;margin:24px 0 8px}
+.count{display:flex;gap:12px;flex-wrap:wrap}.count div{flex:1;min-width:140px;border-top:4px double var(--seal);background:var(--card);padding:8px 12px}.big{font-size:2.4rem;color:var(--seal);font-weight:900}
+nav{display:flex;margin:16px 0;border-bottom:1px solid var(--line)}nav button{flex:1;background:none;border:0;border-bottom:3px solid transparent;color:var(--sub)}nav button[aria-selected=true]{color:var(--ink);border-color:var(--seal);font-weight:700}
+button,input,select{font:inherit;padding:8px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px}button{cursor:pointer}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.row b{flex:1;min-width:150px}label{white-space:nowrap}input[type=number]{width:90px}
+progress{width:100%;accent-color:var(--seal)}small,.sub{color:var(--sub)}.now{border-left:4px solid var(--seal);padding-left:10px}a{color:inherit}[hidden]{display:none}
+</style>
+<main>
+<h1>司律備考簿</h1>
+<div class="count" id="count"></div>
+<p><small id="status">尚未登入</small></p>
+<button id="login">用 Google 登入</button>
+<nav id="nav"></nav>
+<section id="t0">
+<h2>記錄讀書時數</h2>
+<div class="row"><input type="date" id="date" aria-label="日期"><input type="number" id="hours" min="0" max="18" step="0.5" placeholder="時數" aria-label="當日總時數"><button id="save">儲存當日總時數</button></div>
+<h2>本週</h2><p id="week"></p><progress id="wbar" max="1" value="0"></progress>
+<div class="row"><b>每週目標時數</b><input type="number" id="goal" min="1" max="100"></div>
+<h2>最近紀錄</h2><div id="recent"></div>
+</section>
+<section id="t1" hidden><p>總進度 <span id="pct"></span></p><progress id="all" max="1" value="0"></progress><div id="subs"></div></section>
+<section id="t2" hidden></section>
+<section id="t3" hidden></section>
+<h2>備份與換裝置</h2><div class="row"><button id="exp">匯出備份檔</button><label>匯入備份檔 <input type="file" id="imp" accept=".json"></label></div><small>匯入會取代這台裝置目前的紀錄。</small>
+</main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+// 把下面整段換成你在 Firebase 主控台拿到的 firebaseConfig
+const firebaseConfig = {
+  apiKey: "AIzaSyC4SQMa9qi82bLNb201_1YipAOKCzbhfCY",
+  authDomain: "pass-bar-116.firebaseapp.com",
+  projectId: "pass-bar-116",
+  storageBucket: "pass-bar-116.firebasestorage.app",
+  messagingSenderId: "910418647126",
+  appId: "1:910418647126:web:29f1b81fb075a3a54803f7"
+};
+const $=i=>document.getElementById(i);
+const day=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=day(new Date());
+const left=s=>Math.round((new Date(s+'T00:00')-new Date(today+'T00:00'))/864e5);
+$('count').innerHTML=[['第一試','2027-08-07','8/7（六）'],['第二試','2027-10-24','10/24–25']].map(([n,d,t])=>`<div>距離${n}<br><span class="big">${Math.max(0,left(d))}</span> 天<br><small>2027 年 ${t}</small></div>`).join('');
+
+const SUBS=[['civ','民法','二試民事法 300 分（含民訴）'],['cp','民事訴訟法','含家事事件法'],['con','憲法','含憲法訴訟法；公法 200 分'],['adm','行政法','含行政訴訟、訴願、國賠'],['cri','刑法','刑事法 200 分'],['crp','刑事訴訟法',''],['com','公司法','商事法 100 分'],['ins','保險法',''],['sec','證券交易法',''],['chi','國文（作文）','二試 100 分'],['ele','選試科目（律師）','二試 100 分'],['eth','法律倫理','一試'],['pil','國際公法、國際私法','一試'],['neg','票據法、強制執行法','一試'],['eng','法學英文','一試']];
+const STEPS=['一輪','二輪','三輪','寫題'];
+
+const PLAN=[['2026-12-29','2027-01-31','休息與建立習慣','先休息。一月中起每週 10–15 小時，檢討失分科目，固定晚上讀書時間。'],['2027-02-01','2027-04-30','第一輪：打穩體系','每週 25 小時。民事法優先，平日讀書、週末寫 2 題申論。4/19–28 報名一試。'],['2027-05-01','2027-06-30','第二輪：爭點與實務見解','每週 25 小時。爭點筆記、實務見解、修法；週末寫 3 題限時申論，平日穿插一試小科。'],['2027-07-01','2027-08-07','一試衝刺','平日刷選擇題與錯題，週末整回模考。考前盡量排幾天特休。'],['2027-08-08','2027-10-23','二試衝刺','第三輪。週末限時模考並練打字；考前集中請特休。9/7–13 報名二試。']];
+$('t2').innerHTML=PLAN.map(([a,b,n,t])=>`<div class="${today>=a&&today<=b?'now':''}"><h2>${n}</h2><small>${a.replaceAll('-','/')}–${b.replaceAll('-','/')}${today>=a&&today<=b?'（目前階段）':''}</small><p>${t}</p></div>`).join('')+'<h2>上班族每週節奏（約 25 小時）</h2><p>週一至週五：通勤 30 分鐘背法條或做選擇題；20:00–22:00 讀一科主科。<br>週六：8 小時，上午限時申論，下午檢討與主科。<br>週日：4.5 小時補進度，晚上休息。</p><p>加班的日子只做 30 分鐘選擇題就算完成。</p>';
+
+$('t3').innerHTML=`<h2>116 年日期（暫定）</h2><p>一試報名 4/19–4/28，考試 8/7<br>二試報名 9/7–9/13，考試 10/24–25<br>司法官三試口試預定 2028/2/12<br><small>以考選部正式公告與應考須知為準。</small></p>
+<h2>要重考一試</h2><p>第一試錄取資格不保留，明年要從一試考起。</p>
+<h2>二試配分</h2><p>公法 200、民事法 300、刑事法 200、商事法 100、國文 100，律師另加選試 100。採電腦作答（115 年起）。</p>
+<h2>律師及格門檻（107 年起的規定，116 年以簡章為準）</h2><p>各選試科目組全程到考人數前 33%，且四大領域 800 分中至少 400 分。</p>
+<h2>官方與參考來源</h2><p><a href="https://wwwc.moex.gov.tw/main/exam/wFrmExamDetail.aspx?c=116110" target="_blank" rel="noopener">考選部 116 年一試頁面</a><br><a href="https://all-pass.ai/sili-second-exam/schedule" target="_blank" rel="noopener">116 年司律時程整理</a></p>`;
+
+let data={},col=null,ready=false;
+const tabs=['今天','科目','計畫','考試資訊'];
+tabs.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-selected',!i);b.onclick=()=>{tabs.forEach((_,j)=>{$('t'+j).hidden=i!==j;$('nav').children[j].setAttribute('aria-selected',i===j)})};$('nav').append(b)});
+
+SUBS.forEach(([k,n,note])=>{const r=document.createElement('div');r.className='row';r.innerHTML=`<b>${n}<br><small>${note}</small></b>`+STEPS.map((s,i)=>`<label><input type="checkbox" id="${k}_${i}"> ${s}</label>`).join('');$('subs').append(r);
+STEPS.forEach((_,i)=>$(k+'_'+i).onchange=e=>save('progress',{...data.progress,[k+'_'+i]:e.target.checked}))});
+
+function render(){
+const p=data.progress||{};let n=0;SUBS.forEach(([k])=>STEPS.forEach((_,i)=>{const on=!!p[k+'_'+i];$(k+'_'+i).checked=on;n+=on}));
+const r=n/(SUBS.length*STEPS.length);$('all').value=r;$('pct').textContent=Math.round(r*100)+'%';
+const logs={};Object.keys(data).filter(k=>k[0]==='m').forEach(k=>Object.assign(logs,data[k]));
+const mon=new Date();mon.setDate(mon.getDate()-(mon.getDay()+6)%7);
+const sum=Object.entries(logs).filter(([d])=>d>=day(mon)&&d<=today).reduce((a,[,h])=>a+h,0);
+const goal=(data.settings||{}).goal||25;
+if(document.activeElement!==$('goal'))$('goal').value=goal;
+$('week').textContent=`已讀 ${sum} 小時，目標 ${goal} 小時`;$('wbar').value=Math.min(1,sum/goal);
+const list=Object.entries(logs).filter(([,h])=>h>0).sort().reverse().slice(0,7);
+$('recent').textContent='';(list.length?list:[['還沒有紀錄，從今天或明天開始都可以。']]).forEach(([d,h])=>{const e=document.createElement('div');e.className='row';e.textContent=h?`${d}　${h} 小時`:d;$('recent').append(e)});
+}
+let stop=null;
+async function save(id,val){
+if(!ready){$('status').textContent='請先登入，並等資料載入完成。';render();return}
+data[id]=val;render();$('status').textContent='同步中…';
+try{await col.doc(id).set(val);$('status').textContent='已同步'}catch(e){$('status').textContent='儲存失敗：'+e.code}}
+$('date').value=today;
+$('save').onclick=()=>{const d=$('date').value,h=parseFloat($('hours').value);if(!d||!(h>=0&&h<=18)){$('status').textContent='請填日期和 0–18 的時數。';return}const id='m_'+d.slice(0,7);save(id,{...data[id],[d]:h});$('hours').value=''};
+$('goal').onchange=e=>{const g=+e.target.value;if(g>0)save('settings',{goal:g})};
+render();
+if(!window.firebase||firebaseConfig.apiKey==='貼上'){$('status').textContent='還沒設定 Firebase，或網路無法載入。';$('login').disabled=true}
+else{firebase.initializeApp(firebaseConfig);const auth=firebase.auth();
+$('login').onclick=()=>auth.currentUser?auth.signOut():auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(e=>$('status').textContent='登入失敗：'+e.code);
+auth.onAuthStateChanged(u=>{if(stop)stop();ready=false;data={};render();$('login').textContent=u?'登出':'用 Google 登入';
+if(!u){$('status').textContent='尚未登入';return}
+$('status').textContent='載入中…';col=firebase.firestore().collection('users/'+u.uid+'/docs');
+stop=col.onSnapshot({includeMetadataChanges:true},q=>{if(!ready&&q.metadata.fromCache)return;data={};q.docs.forEach(d=>data[d.id]=d.data());ready=true;render();$('status').textContent=q.metadata.hasPendingWrites?'同步中…':'已同步'},e=>$('status').textContent='讀取失敗：'+e.code)})}
+$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='司律備份-'+today+'.json';a.click()};
+$('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d||typeof d!=='object'||!Object.keys(d).some(k=>k==='progress'||k==='settings'||k.startsWith('m_')))throw 0;if(!confirm('要用備份取代目前紀錄嗎？'))return;data=d;save('settings',d.settings||{goal:25})}catch(x){$('status').textContent='這不是可用的備份檔。'}e.target.value=''};
+</script>
