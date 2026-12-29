@@ -25,6 +25,7 @@ progress{width:100%;accent-color:var(--seal)}small,.sub{color:var(--sub)}.now{bo
 <nav id="nav"></nav>
 <section id="t0">
 <p id="total" class="now"></p><h2 id="dtitle"></h2><div id="tasks"></div><p id="cheer" role="status"></p><button id="low"></button>
+<details><summary>想記一句嗎（可以不寫）</summary><div class="row"><input id="note" maxlength="200" style="flex:1;min-width:0" placeholder="例如：侵權行為的因果關係還不熟" aria-label="這天的筆記"><button id="nsave">儲存</button></div></details><details><summary>回顧筆記</summary><div id="past"></div></details>
 <div class="row"><button id="prev" aria-label="上個月">‹</button><b id="mname" style="text-align:center"></b><button id="next" aria-label="下個月">›</button></div><div class="cal" id="cal"></div><small>深色是有讀書的日子。點任何一天看當天安排。</small>
 <h2>記錄讀書時數</h2>
 <div class="row"><input type="date" id="date" aria-label="日期"><input type="number" id="hours" min="0" max="18" step="0.5" placeholder="時數" aria-label="當日總時數"><button id="save">儲存當日總時數</button></div>
@@ -36,6 +37,9 @@ progress{width:100%;accent-color:var(--seal)}small,.sub{color:var(--sub)}.now{bo
 <section id="t2" hidden></section>
 <section id="t3" hidden></section>
 <h2>備份與換裝置</h2><div class="row"><button id="exp">匯出備份檔</button><label>匯入備份檔 <input type="file" id="imp" accept=".json"></label></div><small>匯入會取代這台裝置目前的紀錄。</small>
+<section id="t4" hidden><h2>一試選擇題</h2>
+<p><a href="https://lawplayer.com/exam/lawyer" target="_blank" rel="noopener">法律人：歷屆試題線上版</a><br><a href="https://all-pass.ai/sili-first-exam" target="_blank" rel="noopener">智解家：一試刷題</a>（民間網站，AI 解析可能有錯）<br><a href="https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?y=2025&e=114110" target="_blank" rel="noopener">考選部：114 年一試試題與答案</a></p>
+<h2>二試申論與打字</h2><p><a href="https://wwwc.moex.gov.tw/main/content/wfrmContent.aspx?menu_id=6420" target="_blank" rel="noopener">考選部：二試模擬作答專區</a>（建議用電腦的 Chrome）</p><p class="sub">舊考題的答案可能受修法影響，以現行法和最新實務見解為準。</p></section>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -62,7 +66,7 @@ $('t3').innerHTML=`<h2>116 年日期（暫定）</h2><p>一試報名 4/19–4/28
 <h2>官方與參考來源</h2><p><a href="https://wwwc.moex.gov.tw/main/exam/wFrmExamDetail.aspx?c=116110" target="_blank" rel="noopener">考選部 116 年一試頁面</a><br><a href="https://all-pass.ai/sili-second-exam/schedule" target="_blank" rel="noopener">116 年司律時程整理</a></p>`;
 
 let data={},col=null,ready=false;
-const tabs=['今天','科目','計畫','考試資訊'];
+const tabs=['今天','科目','計畫','考試資訊','練習'];
 tabs.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-selected',!i);b.onclick=()=>{tabs.forEach((_,j)=>{$('t'+j).hidden=i!==j;$('nav').children[j].setAttribute('aria-selected',i===j)})};$('nav').append(b)});
 
 const U={civ:'權利主體與法律行為,代理與時效,債之發生：契約,無因管理與不當得利,侵權行為,債之效力與債務不履行,債之移轉消滅與多數債務人,買賣與贈與,租賃借貸,承攬委任與其他之債,保證與合會,所有權與共有,用益物權,擔保物權與占有,婚姻與親子,繼承與遺囑',cri:'構成要件與因果,故意過失與錯誤,違法性與阻卻事由,罪責,未遂與中止,正犯與共犯,競合與沒收,生命身體自由法益,財產法益,公共與國家法益',cp:'管轄與當事人,訴訟標的與訴之合併,爭點整理與辯論主義,舉證責任與證據,判決效力與既判力,多數當事人與訴訟參加,上訴與再審,家事事件',con:'基本權總論,平等權與人身自由,表現與財產等各項基本權,權力分立,憲法訴訟',adm:'基本原則與行政組織,行政處分,行政契約與命令,行政罰與執行,訴願,行政訴訟類型,國家賠償與補償',crp:'主體與辯護,強制處分,搜索扣押,證據能力與證據法則,偵查與起訴,審判程序與上訴,再審與非常上訴',com:'公司總則與負責人,股份與股東會,董事會與監察人,併購與閉鎖公司',ins:'保險契約與告知義務,財產保險,人身保險',sec:'發行與資訊揭露,內線交易與操縱市場,公開收購與民刑責任',eth:'律師與法官檢察官倫理',pil:'國際公法,國際私法',neg:'票據法,強制執行法',eng:'法學英文',chi:'國文作文',ele:'選試科目'};
@@ -89,12 +93,16 @@ $('dtitle').textContent=sel+(sel===today?'（今天）':'');$('tasks').textConte
 list.forEach(([time,text,key,i])=>{const l=document.createElement('label');l.className='task';const c=document.createElement('input');c.type='checkbox';c.checked=got.includes(i);c.disabled=sel>today;
 c.onchange=()=>{if(!ready){save('x',0);cal();return}const id='c_'+sel.slice(0,7),arr=c.checked?[...got,i]:got.filter(x=>x!==i);$('cheer').textContent=c.checked?'做到了一項。這是你實際累積下來的。':'';save(id,{...data[id],[sel]:arr});if(key){const p={...data.progress};key.forEach(k=>p[k]=c.checked);save('progress',p)}};
 const t=document.createElement('span');t.innerHTML=`<small>${time}</small><br>${text}`;l.append(c,t);$('tasks').append(l)});
+if(document.activeElement!==$('note'))$('note').value=(data['n_'+sel.slice(0,7)]||{})[sel]||'';
+const notes=Object.keys(data).filter(k=>k[0]==='n').flatMap(k=>Object.entries(data[k])).filter(x=>x[1]).sort().reverse();
+$('past').textContent=notes.length?'':'還沒有筆記，空著也沒關係。';notes.slice(0,60).forEach(([d,t])=>{const e=document.createElement('p');e.textContent=d+'　'+t;$('past').append(e)});
 $('low').textContent=low?'回到完整版':'今天很累，換最低版本';
 const vals=Object.values(done).filter(a=>a.length);$('total').textContent=vals.length?`你已經讀了 ${vals.length} 天、完成 ${vals.reduce((a,b)=>a+b.length,0)} 件事。休息不會讓這些歸零。`:'今天只需要看今天的事，不用一次扛完一整年。';
 const [y,m]=view.split('-').map(Number);$('mname').textContent=y+' 年 '+m+' 月';$('cal').textContent='';
 '日一二三四五六'.split('').forEach(x=>{const e=document.createElement('small');e.textContent=x;$('cal').append(e)});
 for(let i=0;i<new Date(y,m-1,1).getDay();i++)$('cal').append(document.createElement('span'));
 for(let d=1;d<=new Date(y,m,0).getDate();d++){const ds=view+'-'+String(d).padStart(2,'0'),b=document.createElement('button');b.textContent=d;if((done[ds]||[]).length)b.className='ok';if(ds===sel)b.className+=' sel';b.onclick=()=>{sel=ds;low=false;$('cheer').textContent='';cal()};$('cal').append(b)}}
+$('nsave').onclick=()=>{const id='n_'+sel.slice(0,7);save(id,{...data[id],[sel]:$('note').value.trim()})};
 const move=n=>{const d=at(view+'-01');d.setMonth(d.getMonth()+n);view=day(d).slice(0,7);cal()};
 $('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);$('low').onclick=()=>{low=!low;cal()};
 function render(){
@@ -127,5 +135,5 @@ if(!u){$('status').textContent='尚未登入';return}
 $('status').textContent='載入中…';col=firebase.firestore().collection('users/'+u.uid+'/docs');
 stop=col.onSnapshot({includeMetadataChanges:true},q=>{if(!ready&&q.metadata.fromCache)return;data={};q.docs.forEach(d=>data[d.id]=d.data());ready=true;render();$('status').textContent=q.metadata.hasPendingWrites?'同步中…':'已同步'},e=>$('status').textContent='讀取失敗：'+e.code)})}
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='司律備份-'+today+'.json';a.click()};
-$('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d||typeof d!=='object'||!Object.keys(d).some(k=>k==='progress'||k==='settings'||k.startsWith('m_')||k.startsWith('c_')))throw 0;if(!confirm('要用備份取代目前紀錄嗎？'))return;data=d;save('settings',d.settings||{goal:25})}catch(x){$('status').textContent='這不是可用的備份檔。'}e.target.value=''};
+$('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d||typeof d!=='object'||!Object.keys(d).some(k=>k==='progress'||k==='settings'||k.startsWith('m_')||k.startsWith('c_')||k.startsWith('n_')))throw 0;if(!confirm('要用備份取代目前紀錄嗎？'))return;data=d;save('settings',d.settings||{goal:25})}catch(x){$('status').textContent='這不是可用的備份檔。'}e.target.value=''};
 </script>
