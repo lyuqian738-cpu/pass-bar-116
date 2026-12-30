@@ -16,19 +16,22 @@ button,input,select{font:inherit;padding:8px;color:var(--ink);background:var(--c
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.row b{flex:1;min-width:150px}label{white-space:nowrap}input[type=number]{width:90px}
 progress{width:100%;accent-color:var(--seal)}small,.sub{color:var(--sub)}.now{border-left:4px solid var(--seal);padding-left:10px}a{color:inherit}[hidden]{display:none}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.cal button{padding:4px;min-height:48px;line-height:1.3}.cal .sel{border:2px solid var(--seal)}.cal .ok{background:var(--ink);color:var(--bg)}.task{white-space:normal;display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:8px 0;font-weight:700}
+.notion{display:block;text-decoration:none;background:var(--ink);color:var(--bg);border-radius:8px;padding:12px 16px;margin:12px 0;font-weight:700;font-size:1.15rem}.notion small{display:block;color:inherit;font-weight:400}textarea{font:inherit;width:100%;padding:8px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:4px;resize:vertical}#past p{white-space:pre-wrap}
 </style>
 <main>
 <h1>司律備考簿</h1>
 <div class="count" id="count"></div>
+<a class="notion" href="https://app.notion.com/p/445d3fc2a78a804381e4ec12892bc8f9" target="_blank" rel="noopener">📒 打開我的讀書筆記<small>My Bar Exam Journey 🌱（Notion）</small></a>
 <p><small id="status">尚未登入</small></p>
 <button id="login">用 Google 登入</button>
 <nav id="nav"></nav>
 <section id="t0">
-<p id="total" class="now"></p><h2 id="dtitle"></h2><div id="tasks"></div><p id="cheer" role="status"></p><button id="low"></button>
-<details><summary>想記一句嗎（可以不寫）</summary><div class="row"><input id="note" maxlength="200" style="flex:1;min-width:0" placeholder="例如：侵權行為的因果關係還不熟" aria-label="這天的筆記"><button id="nsave">儲存</button></div></details><details><summary>回顧筆記</summary><div id="past"></div></details>
+<p id="total" class="now"></p><h2 id="dtitle"></h2><div id="pick"></div><div id="tasks"></div><p id="cheer" role="status"></p><button id="low"></button>
+<h2>接下來的單元</h2><div id="wplan"></div>
+<h2>這天的筆記</h2><textarea id="note" rows="5" placeholder="想寫多少都可以：卡住的爭點、錯因、心情" aria-label="這天的筆記"></textarea><button id="nsave">儲存筆記</button><details><summary>回顧筆記</summary><div id="past"></div></details>
 <div class="row"><button id="prev" aria-label="上個月">‹</button><b id="mname" style="text-align:center"></b><button id="next" aria-label="下個月">›</button></div><div class="cal" id="cal"></div><small>深色是有讀書的日子。點任何一天看當天安排。</small>
 <h2>記錄讀書時數</h2>
-<div class="row"><input type="date" id="date" aria-label="日期"><input type="number" id="hours" min="0" max="18" step="0.5" placeholder="時數" aria-label="當日總時數"><button id="save">儲存當日總時數</button></div>
+<div class="row"><input type="date" id="date" aria-label="日期"><input type="number" id="mins" min="0" max="1080" step="1" inputmode="numeric" placeholder="分鐘" aria-label="讀了幾分鐘"><button id="save">累加這段時間</button><button id="setm">改成當日總數</button></div><small id="conv">輸入分鐘，例如 135 = 2 小時 15 分鐘</small>
 <h2>本週</h2><p id="week"></p><progress id="wbar" max="1" value="0"></progress>
 <div class="row"><b>每週目標時數</b><input type="number" id="goal" min="1" max="100"></div>
 <h2>最近紀錄</h2><div id="recent"></div>
@@ -36,10 +39,10 @@ progress{width:100%;accent-color:var(--seal)}small,.sub{color:var(--sub)}.now{bo
 <section id="t1" hidden><p>總進度 <span id="pct"></span></p><progress id="all" max="1" value="0"></progress><div id="subs"></div></section>
 <section id="t2" hidden></section>
 <section id="t3" hidden></section>
-<h2>備份與換裝置</h2><div class="row"><button id="exp">匯出備份檔</button><label>匯入備份檔 <input type="file" id="imp" accept=".json"></label></div><small>匯入會取代這台裝置目前的紀錄。</small>
 <section id="t4" hidden><h2>一試選擇題</h2>
 <p><a href="https://lawplayer.com/exam/lawyer" target="_blank" rel="noopener">法律人：歷屆試題線上版</a><br><a href="https://all-pass.ai/sili-first-exam" target="_blank" rel="noopener">智解家：一試刷題</a>（民間網站，AI 解析可能有錯）<br><a href="https://wwwq.moex.gov.tw/exam/wFrmExamQandASearch.aspx?y=2025&e=114110" target="_blank" rel="noopener">考選部：114 年一試試題與答案</a></p>
 <h2>二試申論與打字</h2><p><a href="https://wwwc.moex.gov.tw/main/content/wfrmContent.aspx?menu_id=6420" target="_blank" rel="noopener">考選部：二試模擬作答專區</a>（建議用電腦的 Chrome）</p><p class="sub">舊考題的答案可能受修法影響，以現行法和最新實務見解為準。</p></section>
+<h2>備份與換裝置</h2><div class="row"><button id="exp">匯出備份檔</button><label>匯入備份檔 <input type="file" id="imp" accept=".json"></label></div><small>匯入會取代這台裝置目前的紀錄。</small>
 </main>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -54,11 +57,9 @@ const left=s=>Math.round((new Date(s+'T00:00')-new Date(today+'T00:00'))/864e5);
 $('count').innerHTML=[['第一試','2027-08-07','8/7（六）'],['第二試','2027-10-24','10/24–25']].map(([n,d,t])=>`<div>距離${n}<br><span class="big">${Math.max(0,left(d))}</span> 天<br><small>2027 年 ${t}</small></div>`).join('');
 
 const SUBS=[['civ','民法','二試民事法 300 分（含民訴）'],['cp','民事訴訟法','含家事事件法'],['con','憲法','含憲法訴訟法；公法 200 分'],['adm','行政法','含行政訴訟、訴願、國賠'],['cri','刑法','刑事法 200 分'],['crp','刑事訴訟法',''],['com','公司法','商事法 100 分'],['ins','保險法',''],['sec','證券交易法',''],['chi','國文（作文）','二試 100 分'],['ele','海商法與海洋法','二試 100 分'],['eth','法律倫理','一試'],['pil','國際公法、國際私法','一試'],['neg','票據法、強制執行法','一試'],['eng','法學英文','一試']];
-const STEPS=['一輪','二輪','三輪','寫題'];
+const START='2026-12-30';
 
-const PLAN=[['2026-12-29','2027-01-31','休息與建立習慣','先休息。一月中起每週 10–15 小時，檢討失分科目，固定晚上讀書時間。'],['2027-02-01','2027-04-30','第一輪：打穩體系','每週約 20 小時。民事法優先，平日讀書、週末寫 2 題申論。4/19–28 報名一試。'],['2027-05-01','2027-06-30','第二輪：爭點與實務見解','每週約 20 小時。爭點筆記、實務見解、修法；週末寫 3 題限時申論，平日穿插一試小科。'],['2027-07-01','2027-08-07','一試衝刺','平日刷選擇題與錯題，週末整回模考。考前盡量排幾天特休。'],['2027-08-08','2027-10-23','二試衝刺','第三輪。週末限時模考並練打字；考前集中請特休。9/7–13 報名二試。']];
-$('t2').innerHTML=PLAN.map(([a,b,n,t])=>`<div class="${today>=a&&today<=b?'now':''}"><h2>${n}</h2><small>${a.replaceAll('-','/')}–${b.replaceAll('-','/')}${today>=a&&today<=b?'（目前階段）':''}</small><p>${t}</p></div>`).join('')+'<h2>上班族每週節奏（約 20 小時）</h2><p>週一至週五：通勤 30 分鐘背法條或做選擇題；20:00–22:00 讀一科主科。<br>週六：約 4 小時，限時申論、檢討與小科。<br>週日：約 4.5 小時補進度和錯題，傍晚後休息。</p><p>加班的日子只做 30 分鐘選擇題就算完成。</p>';
-
+const PLAN=[[START,'2027-04-30','第一輪：打穩體系','平日每天：選擇題 35 題、讀 50 分鐘、申論大綱 1 題。一月可翻書練，二月起限時。每週約 20 小時。4/19–28 報名一試。'],['2027-05-01','2027-06-30','第二輪：爭點與實務見解','63 個主科單元再走一次：爭點筆記、實務見解、修法。週末限時申論。'],['2027-07-01','2027-08-07','一試衝刺','刷歷屆選擇題與錯題，週末整回模考。考前盡量排幾天特休。'],['2027-08-08','2027-10-23','二試衝刺','第三輪。週末限時模考並練打字；考前集中請特休。9/7–13 報名二試。']];
 $('t3').innerHTML=`<h2>116 年日期（暫定）</h2><p>一試報名 4/19–4/28，考試 8/7<br>二試報名 9/7–9/13，考試 10/24–25<br>司法官三試口試預定 2028/2/12<br><small>以考選部正式公告與應考須知為準。</small></p>
 <h2>要重考一試</h2><p>第一試錄取資格不保留，明年要從一試考起。</p>
 <h2>二試配分</h2><p>公法 200、民事法 300、刑事法 200、商事法 100、國文 100，律師另加選試 100。採電腦作答（115 年起）。</p>
@@ -70,31 +71,53 @@ const tabs=['今天','科目','計畫','考試資訊','練習'];
 tabs.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.setAttribute('aria-selected',!i);b.onclick=()=>{tabs.forEach((_,j)=>{$('t'+j).hidden=i!==j;$('nav').children[j].setAttribute('aria-selected',i===j)})};$('nav').append(b)});
 
 const U={civ:'權利主體與法律行為,代理與時效,債之發生：契約,無因管理與不當得利,侵權行為,債之效力與債務不履行,債之移轉消滅與多數債務人,買賣與贈與,租賃借貸,承攬委任與其他之債,保證與合會,所有權與共有,用益物權,擔保物權與占有,婚姻與親子,繼承與遺囑',cri:'構成要件與因果,故意過失與錯誤,違法性與阻卻事由,罪責,未遂與中止,正犯與共犯,競合與沒收,生命身體自由法益,財產法益,公共與國家法益',cp:'管轄與當事人,訴訟標的與訴之合併,爭點整理與辯論主義,舉證責任與證據,判決效力與既判力,多數當事人與訴訟參加,上訴與再審,家事事件',con:'基本權總論,平等權與人身自由,表現與財產等各項基本權,權力分立,憲法訴訟',adm:'基本原則與行政組織,行政處分,行政契約與命令,行政罰與執行,訴願,行政訴訟類型,國家賠償與補償',crp:'主體與辯護,強制處分,搜索扣押,證據能力與證據法則,偵查與起訴,審判程序與上訴,再審與非常上訴',com:'公司總則與負責人,股份與股東會,董事會與監察人,併購與閉鎖公司',ins:'保險契約與告知義務,財產保險,人身保險',sec:'發行與資訊揭露,內線交易與操縱市場,公開收購與民刑責任',eth:'律師與法官檢察官倫理',pil:'國際公法,國際私法',neg:'票據法,強制執行法',eng:'法學英文',chi:'國文作文',ele:'船舶與海事優先權,船舶所有人責任限制,船長與海員,貨物運送與載貨證券,傭船與旅客運送,船舶碰撞,海難救助與共同海損,海上保險,領海與鄰接區,專屬經濟海域與大陸礁層,公海與爭端解決'};
-const STEPS2=['一輪','二輪','寫題'],units=[];
-SUBS.forEach(([k,n])=>{const d=document.createElement('details');d.innerHTML=`<summary>${n} <small id="c_${k}"></small></summary>`;U[k].split(',').forEach((t,i)=>{const id=k+'.'+i;if(!['eth','pil','neg','eng','chi','ele'].includes(k))units.push([id,n,t]);const r=document.createElement('div');r.className='row';r.innerHTML=`<b>${t}</b>`+STEPS2.map((x,j)=>`<label><input type="checkbox" data-k="${id}_${j}"> ${x}</label>`).join('');d.append(r)});$('subs').append(d)});
+const STEPS2=[[0,'讀懂'],[2,'申論'],[1,'複習']],units=[],ONE=['eth','pil','neg','eng'];
+SUBS.forEach(([k,n])=>{const d=document.createElement('details');d.innerHTML=`<summary>${n} <small id="c_${k}"></small></summary>`;U[k].split(',').forEach((t,i)=>{const id=k+'.'+i;if(!['eth','pil','neg','eng','chi','ele'].includes(k))units.push([id,n,t]);const r=document.createElement('div');r.className='row';r.innerHTML=`<b>${t}</b>`+STEPS2.filter(([j])=>!(j===2&&ONE.includes(k))).map(([j,x])=>`<label><input type="checkbox" data-k="${id}_${j}"> ${x}</label>`).join('');d.append(r)});$('subs').append(d)});
+units.splice(0,16,...[2,3,4,5,6,7,8,9,10,11,12,13,14,15,0,1].map(i=>units[i]));
+$('subs').insertAdjacentHTML('afterbegin','<p class="sub">不分教科書、解題書，只看你「會到哪裡」。<br>讀懂：不看書能講出架構與要件。<br>選擇題按大科目刷，不用逐單元勾。<br>申論：至少寫過 1 題（大綱也算）並對過解答。<br>複習：隔兩週以上，仍能默寫主要爭點。</p>');
 $('subs').onchange=e=>save('progress',{...data.progress,[e.target.dataset.k]:e.target.checked});
 const at=s=>new Date(s+'T00:00');
 function pick(ds,a,b){let N=0,n=0;for(let d=at(a);d<=at(b);d.setDate(d.getDate()+1))if(d.getDay()%6){if(day(d)<ds)n++;N++}const L=units.length,i=Math.floor(n*L/N);return units.slice(i,Math.max(i+1,Math.floor((n+1)*L/N)))}
 function plan(ds){const w=at(ds).getDay();
-if(ds<'2027-01-11'||ds>'2027-10-25')return[];
-if(ds<'2027-02-01')return[['20:00 25 分鐘','做 10 題一試考古題，不計分，只圈不熟的章節'],['20:30 20 分鐘',w%6?'翻一本主科書的目錄，抄下章節架構':'整理書桌和書單，決定每科只用哪一本']];
+if(ds<START||ds>'2027-10-25')return[];
 if(['2027-08-07','2027-10-24','2027-10-25'].includes(ds))return[['考試日','帶證件，照平常的節奏作答。你準備過的都帶在身上了']];
 const ph=ds<'2027-05-01'?0:ds<'2027-07-01'?1:ds<'2027-08-08'?2:3;
-const wk=Math.floor((at(ds)-at('2027-02-01'))/6048e5),S=U.ele.split(','),sea=S[wk%S.length];
-if(w===6)return[['09:00 60 分鐘','限時寫 1 題民事申論（民法或民訴），寫完記下卡在哪'],['10:15 45 分鐘','對參考解答，用紅筆補上漏掉的爭點'],['14:00 60 分鐘',ph===2?'一試整回選擇題一節':'再限時寫 1 題本週單元，換一科'],['15:30 90 分鐘',ph===0?'讀海商教科書或爭點書：「'+sea+'」':ph===1?'看 1 題海商考古題並對照解答：「'+sea+'」':ph===2?'一試商事卷：公司、保險、證交、票據、強執錯題':'限時寫 1 題海商：「'+sea+'」']];
+const wk=Math.floor(Math.round((at(ds)-at('2026-12-28'))/864e5)/7),S=U.ele.split(','),sea=S[wk%S.length];
+if(w===6)return[['09:00 60 分鐘','寫 1 題讀過單元的申論（一月可翻書、不限時，二月起限時），記下卡在哪'],['10:15 45 分鐘','對參考解答，用紅筆補上漏掉的爭點'],['14:00 60 分鐘',ph===2?'一試整回選擇題一節':ds<'2027-02-01'?'整理本週錯題和爭點到 Notion':'再限時寫 1 題本週單元，換一科'],['15:30 90 分鐘',ph===0?'讀海商教科書或爭點書：「'+sea+'」':ph===1?'看 1 題海商考古題並對照解答：「'+sea+'」':ph===2?'一試商事卷：公司、保險、證交、票據、強執錯題':'限時寫 1 題海商：「'+sea+'」']];
 if(!w)return[['10:00 2 小時','補本週沒做完的一項（都做完就休息）'],['14:00 90 分鐘','重做本週錯題，每題寫一句錯因'],['15:45 60 分鐘',['寫 1 篇國文作文','讀法學英文','票據法與強制執行法 20 題','法律倫理、國際公私法 20 題'][((wk%4)+4)%4]],['17:00 之後','休息，不排任何讀書']];
-const r=[['2027-02-01','2027-04-30'],['2027-05-01','2027-06-30'],['2027-07-01','2027-08-06'],['2027-08-08','2027-10-22']][ph];
-const us=pick(ds,...r),name=us.map(u=>u[1]+'「'+u[2]+'」').join('、'),key=ph===2?null:us.map(u=>u[0]+'_'+(ph===3?2:ph));
-return[['通勤 20 分鐘','做 10 題選擇題：'+name],['20:00 50 分鐘',(ph===0?'讀教科書，每節標出爭點：':ph===1?'讀爭點筆記與實務見解：':ph===2?'刷歷屆選擇題並看錯題解析：':'默寫體系後回頭查漏：')+name,key],['21:00 35 分鐘','闔上書，寫下 3 個爭點：問題、見解、你的結論'],['21:40 15 分鐘','看 1 題相關申論考古題，只列大綱']]}
-let sel=today<'2027-01-11'?'2027-01-11':today,view=sel.slice(0,7),low=false;
+const r=[[START,'2027-04-30'],['2027-05-01','2027-06-30'],['2027-07-01','2027-08-06'],['2027-08-08','2027-10-22']][ph];
+const u=cur(ds),name=u[1]+'「'+u[2]+'」',early=ds<'2027-02-01';
+return[['通勤 20 分鐘','選擇題 20 題（大科目：'+u[1]+'），還沒讀到的章節先標記就好'],['20:00 50 分鐘',['讀教科書，每節列出爭點與要件：','讀爭點筆記與實務見解：','刷歷屆選擇題 40 題並看解析：','默寫體系後回頭查漏：'][ph]+name],['21:00 30 分鐘',u[1]+'選擇題 15 題，每個錯題寫一句錯因到 Notion'],['21:35 35 分鐘',early?'申論入門：挑 1 題 '+name+' 的考古題，可翻書列大綱，再對解答':'申論 1 題：15 分鐘不翻書列大綱，對解答，把漏掉的爭點抄進 Notion']]}
+const picks=()=>Object.assign({},...Object.keys(data).filter(k=>k[0]==='u').map(k=>data[k]));
+function cur(ds){const p=data.progress||{},m=picks(),last=Object.keys(m).filter(d=>d<ds).sort().pop(),find=id=>units.find(u=>u[0]===id);
+return find(m[ds])||(last&&!p[m[last]+'_0']&&find(m[last]))||units.find(u=>!p[u[0]+'_0'])||units[0]}
+let sel=today<START?START:today,view=sel.slice(0,7),low=false;
 const doneMap=()=>Object.assign({},...Object.keys(data).filter(k=>k[0]==='c').map(k=>data[k]));
+{const ms=[['12/30–1/31','2027-01-31'],['2 月底','2027-02-28'],['3 月底','2027-03-31'],['4 月底','2027-04-30']];let from=0,h='<h2>第一輪每月要讀到哪</h2>';
+ms.forEach(([label,end])=>{let n=0,N=0;for(let d=new Date(START+'T00:00');d<=new Date('2027-04-30T00:00');d.setDate(d.getDate()+1))if(d.getDay()%6){N++;if(day(d)<=end)n++}
+const to=Math.floor(n*units.length/N),g={};units.slice(from,to).forEach(u=>(g[u[1]]=g[u[1]]||[]).push(u[2]));from=to;
+h+=`<details><summary>${label}：${to}/${units.length} 單元</summary>${Object.entries(g).map(([k,v])=>`<p><b>${k}</b>：${v.join('、')}</p>`).join('')}</details>`});$('t2').insertAdjacentHTML('beforeend',h)}
+let noteKey='';
+const hm=h=>{const m=Math.round(h*60);return (m>=60?Math.floor(m/60)+' 小時 ':'')+(m%60||m<60?m%60+' 分鐘':'')};
+function week(){const p=data.progress||{},c=cur(sel),next=[c,...units.filter(u=>u!==c&&!p[u[0]+'_0'])].slice(0,4);
+let n=0,N=0;for(let d=at(START);day(d)<='2027-04-30';d.setDate(d.getDate()+1))if(d.getDay()%6){N++;if(day(d)<today)n++}
+const need=Math.floor(Math.min(n,N)*units.length/N),got=units.filter(u=>p[u[0]+'_0']).length;
+$('wplan').innerHTML=next.map(u=>`<div class="row"><b>${u[1]}「${u[2]}」</b><small>${STEPS2.map(([j,x])=>(p[u[0]+'_'+j]?'✓':'○')+x).join('　')}</small></div>`).join('')+`<p class="now">第一輪已讀懂 ${got}/${units.length} 個單元，照進度現在要有 ${need} 個。</p>`}
+function picker(){const box=$('pick');box.textContent='';if(!plan(sel).length||!(at(sel).getDay()%6))return;
+const p=data.progress||{},u=cur(sel),id='u_'+sel.slice(0,7),keep=v=>save(id,{...data[id],[sel]:v});
+const l=document.createElement('label');l.textContent='這天讀：';const o=document.createElement('select');o.style.maxWidth='100%';
+units.forEach(x=>{const e=document.createElement('option');e.value=x[0];e.textContent=(p[x[0]+'_0']?'✓ ':'')+x[1]+'｜'+x[2];e.selected=x===u;o.append(e)});
+o.onchange=()=>keep(o.value);l.append(o);const r=document.createElement('div');r.className='row';
+STEPS2.forEach(([j,x])=>{const k=u[0]+'_'+j,t=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=!!p[k];c.onchange=()=>{if(ready)keep(u[0]);save('progress',{...data.progress,[k]:c.checked})};t.append(c,' '+x);r.append(t)});
+box.append(l,r)}
 function cal(){const done=doneMap(),got=done[sel]||[];
-let list=plan(sel).map((t,i)=>[...t,i]);if(low&&list.length)list=[['最低版本 10 分鐘','做 5 題選擇題。做完今天就算數',null,9]].map(t=>[t[0],t[1],null,9]);
-$('dtitle').textContent=sel+(sel===today?'（今天）':'');$('tasks').textContent=list.length?'':'這天沒有安排，好好休息。正式計畫從 1/11 開始。';
+let list=plan(sel).map((t,i)=>[...t,i]);if(low&&list.length)list=[['最低版本 30 分鐘','選擇題 20 題加訂正。加班日做完就算數',null,9]].map(t=>[t[0],t[1],null,9]);
+$('dtitle').textContent=sel+(sel===today?'（今天）':'');$('tasks').textContent=list.length?'':'這天沒有安排。計畫從 12/30 開始。';
 list.forEach(([time,text,key,i])=>{const l=document.createElement('label');l.className='task';const c=document.createElement('input');c.type='checkbox';c.checked=got.includes(i);c.disabled=sel>today;
 c.onchange=()=>{if(!ready){save('x',0);cal();return}const id='c_'+sel.slice(0,7),arr=c.checked?[...got,i]:got.filter(x=>x!==i);$('cheer').textContent=c.checked?'做到了一項。這是你實際累積下來的。':'';save(id,{...data[id],[sel]:arr});if(key){const p={...data.progress};key.forEach(k=>p[k]=c.checked);save('progress',p)}};
 const t=document.createElement('span');t.innerHTML=`<small>${time}</small><br>${text}`;l.append(c,t);$('tasks').append(l)});
-if(document.activeElement!==$('note'))$('note').value=(data['n_'+sel.slice(0,7)]||{})[sel]||'';
+const saved=(data['n_'+sel.slice(0,7)]||{})[sel]||'';if(noteKey!==sel+'|'+saved){noteKey=sel+'|'+saved;$('note').value=saved}
+week();picker();
 const notes=Object.keys(data).filter(k=>k[0]==='n').flatMap(k=>Object.entries(data[k])).filter(x=>x[1]).sort().reverse();
 $('past').textContent=notes.length?'':'還沒有筆記，空著也沒關係。';notes.slice(0,60).forEach(([d,t])=>{const e=document.createElement('p');e.textContent=d+'　'+t;$('past').append(e)});
 $('low').textContent=low?'回到完整版':'今天很累，換最低版本';
@@ -115,9 +138,9 @@ const mon=new Date();mon.setDate(mon.getDate()-(mon.getDay()+6)%7);
 const sum=Object.entries(logs).filter(([d])=>d>=day(mon)&&d<=today).reduce((a,[,h])=>a+h,0);
 const goal=(data.settings||{}).goal||20;
 if(document.activeElement!==$('goal'))$('goal').value=goal;
-$('week').textContent=`已讀 ${sum} 小時，目標 ${goal} 小時`;$('wbar').value=Math.min(1,sum/goal);
+$('week').textContent=`已讀 ${hm(sum)}，目標 ${goal} 小時`+(sum<goal?`，還差 ${hm(goal-sum)}`:'，達標了');$('wbar').value=Math.min(1,sum/goal);
 const list=Object.entries(logs).filter(([,h])=>h>0).sort().reverse().slice(0,7);
-$('recent').textContent='';(list.length?list:[['還沒有紀錄，從今天或明天開始都可以。']]).forEach(([d,h])=>{const e=document.createElement('div');e.className='row';e.textContent=h?`${d}　${h} 小時`:d;$('recent').append(e)});
+$('recent').textContent='';(list.length?list:[['還沒有紀錄，從今天或明天開始都可以。']]).forEach(([d,h])=>{const e=document.createElement('div');e.className='row';e.textContent=h?`${d}　${hm(h)}`:d;$('recent').append(e)});
 }
 let stop=null;
 async function save(id,val){
@@ -125,7 +148,11 @@ if(!ready){$('status').textContent='請先登入，並等資料載入完成。';
 data[id]=val;render();$('status').textContent='同步中…';
 try{await col.doc(id).set(val);$('status').textContent='已同步'}catch(e){$('status').textContent='儲存失敗：'+e.code}}
 $('date').value=today;
-$('save').onclick=()=>{const d=$('date').value,h=parseFloat($('hours').value);if(!d||!(h>=0&&h<=18)){$('status').textContent='請填日期和 0–18 的時數。';return}const id='m_'+d.slice(0,7);save(id,{...data[id],[d]:h});$('hours').value=''};
+const logTime=add=>{const d=$('date').value,m=Number($('mins').value);if(!ready){$('status').textContent='請先登入，並等資料載入完成。';return}
+const id='m_'+d.slice(0,7),total=Math.round(((data[id]||{})[d]||0)*60*(add?1:0))+m;if(!d||$('mins').value===''||!Number.isInteger(m)||m<0||total>1080){$('status').textContent='請填日期和分鐘（一天最多 1080 分鐘）。';return}
+save(id,{...data[id],[d]:total/60});$('mins').value='';$('conv').textContent=d+' 共 '+hm(total/60)};
+$('save').onclick=()=>logTime(true);$('setm').onclick=()=>logTime(false);
+$('mins').oninput=()=>{const m=+$('mins').value;$('conv').textContent=m>0?'= '+hm(m/60):'輸入分鐘，例如 135 = 2 小時 15 分鐘'};
 $('goal').onchange=e=>{const g=+e.target.value;if(g>0)save('settings',{goal:g})};
 render();
 if(!window.firebase||firebaseConfig.apiKey==='貼上'){$('status').textContent='還沒設定 Firebase，或網路無法載入。';$('login').disabled=true}
@@ -136,5 +163,5 @@ if(!u){$('status').textContent='尚未登入';return}
 $('status').textContent='載入中…';col=firebase.firestore().collection('users/'+u.uid+'/docs');
 stop=col.onSnapshot({includeMetadataChanges:true},q=>{if(!ready&&q.metadata.fromCache)return;data={};q.docs.forEach(d=>data[d.id]=d.data());ready=true;render();$('status').textContent=q.metadata.hasPendingWrites?'同步中…':'已同步'},e=>$('status').textContent='讀取失敗：'+e.code)})}
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));a.download='司律備份-'+today+'.json';a.click()};
-$('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d||typeof d!=='object'||!Object.keys(d).some(k=>k==='progress'||k==='settings'||k.startsWith('m_')||k.startsWith('c_')||k.startsWith('n_')))throw 0;if(!confirm('要用備份取代目前紀錄嗎？'))return;data=d;save('settings',d.settings||{goal:25})}catch(x){$('status').textContent='這不是可用的備份檔。'}e.target.value=''};
+$('imp').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text());if(!d||typeof d!=='object'||!Object.keys(d).some(k=>k==='progress'||k.startsWith('u_')||k==='settings'||k.startsWith('m_')||k.startsWith('c_')||k.startsWith('n_')))throw 0;if(!confirm('要用備份取代目前紀錄嗎？'))return;data=d;save('settings',d.settings||{goal:25})}catch(x){$('status').textContent='這不是可用的備份檔。'}e.target.value=''};
 </script>
